@@ -10,7 +10,7 @@ public class App {
         list.add("Apple");
         list.add("Banana");
         list.add("Cherry");
-        list.add("Date");
+
 
         System.out.println("Initial LinkedList: " + list);
 
