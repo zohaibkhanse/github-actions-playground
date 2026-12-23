@@ -25,4 +25,4 @@ jobs:
         run: |
           echo "${{github.sha}} "
       - name: Print my name
-        run: ${{env.NAME_ENG}}
+        run: echo ${{env.NAME_ENG}}
