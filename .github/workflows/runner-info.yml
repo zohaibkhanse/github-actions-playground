@@ -1,0 +1,30 @@
+name: Inspect Runner OS
+
+on:
+  workflow_dispatch:
+    inputs:
+      os:
+        description: "Runner OS to test"
+        required: true
+        default: "ubuntu-latest"
+        type: choice
+        options:
+          - ubuntu-latest
+          - ubuntu-24.04
+          - windows-latest
+          - macos-latest
+
+jobs:
+  inspect:
+    runs-on: ${{ inputs.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run OS details script
+        run: python scripts/runner_info.py
