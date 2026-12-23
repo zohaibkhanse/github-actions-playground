@@ -1,0 +1,20 @@
+name: Learning - Actions
+
+on:
+  push:
+    branch:
+      - main
+
+jobs:
+  backend-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Generate image tag
+        id: image
+        run: |
+          echo "tag=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Display image tag
+        run: |
+          echo "${{ steps.image.outputs.tag }}"
