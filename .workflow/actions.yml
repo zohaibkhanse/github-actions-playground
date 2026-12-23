@@ -2,7 +2,7 @@ name: Learning - Actions
 
 on:
   push:
-    branch:
+    branches:
       - main
 
 jobs:
