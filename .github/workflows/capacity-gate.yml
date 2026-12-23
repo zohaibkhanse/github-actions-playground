@@ -2,31 +2,122 @@ name: Capacity Gate Before Build
 
 on:
   workflow_dispatch:
+    inputs:
+      min_cpu:
+        description: "Minimum effective CPU cores"
+        type: number
+        default: 2
+      min_ram_gb:
+        description: "Minimum effective RAM in GB"
+        type: number
+        default: 4
+      min_disk_gb:
+        description: "Minimum free disk space in GB on /"
+        type: number
+        default: 20
+      runner_os:
+        description: "Runner label for preflight"
+        type: string
+        default: "ubuntu-latest"
+
+  workflow_call:
+    inputs:
+      min_cpu:
+        description: "Minimum effective CPU cores"
+        type: number
+        required: false
+        default: 2
+      min_ram_gb:
+        description: "Minimum effective RAM in GB"
+        type: number
+        required: false
+        default: 4
+      min_disk_gb:
+        description: "Minimum free disk space in GB on /"
+        type: number
+        required: false
+        default: 20
+      runner_os:
+        description: "Runner label for preflight"
+        type: string
+        required: false
+        default: "ubuntu-latest"
+      python_version:
+        description: "Python version for capacity_check.py"
+        type: string
+        required: false
+        default: "3.12"
+    outputs:
+      cpu_count:
+        description: "Host CPU count"
+        value: ${{ jobs.preflight.outputs.cpu_count }}
+      effective_cpu_cores:
+        description: "Effective CPU cores after cgroup v2 quota"
+        value: ${{ jobs.preflight.outputs.effective_cpu_cores }}
+      ram_available_gb:
+        description: "Available RAM in GB from /proc/meminfo"
+        value: ${{ jobs.preflight.outputs.ram_available_gb }}
+      effective_ram_gb:
+        description: "Effective RAM in GB after cgroup v2 memory.max"
+        value: ${{ jobs.preflight.outputs.effective_ram_gb }}
+      disk_free_gb:
+        description: "Free disk space in GB on /"
+        value: ${{ jobs.preflight.outputs.disk_free_gb }}
+      cgroup_v2_detected:
+        description: "Whether Linux cgroup v2 was detected"
+        value: ${{ jobs.preflight.outputs.cgroup_v2_detected }}
 
 jobs:
   preflight:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner_os }}
     outputs:
       cpu_count: ${{ steps.check.outputs.cpu_count }}
+      effective_cpu_cores: ${{ steps.check.outputs.effective_cpu_cores }}
       ram_available_gb: ${{ steps.check.outputs.ram_available_gb }}
+      effective_ram_gb: ${{ steps.check.outputs.effective_ram_gb }}
       disk_free_gb: ${{ steps.check.outputs.disk_free_gb }}
+      cgroup_v2_detected: ${{ steps.check.outputs.cgroup_v2_detected }}
     steps:
-      - name: Checkout repository
+      - name: Checkout gate repository
         uses: actions/checkout@v4
+        with:
+          repository: ${{ github.workflow_ref && format('{0}/{1}', github.repository_owner, 'gha-runner-capacity-gate') || github.repository }}
+          ref: main
 
-      - name: Set up Python 3.12
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ inputs.python_version || '3.12' }}
 
-      - name: Check runner and cgroup capacity
+      - name: Run capacity check script
         id: check
-        run: python scripts/capacity_check.py --min-cpu 2 --min-ram-gb 4 --min-disk-gb 20 --json
+        run: |
+          python scripts/capacity_check.py \
+            --min-cpu "${{ inputs.min_cpu }}" \
+            --min-ram-gb "${{ inputs.min_ram_gb }}" \
+            --min-disk-gb "${{ inputs.min_disk_gb }}" \
+            --json
 
-  build:
+      - name: Write job summary
+        run: |
+          {
+            echo "### Runner Capacity Gate Summary"
+            echo "| Metric | Value |"
+            echo "| --- | --- |"
+            echo "| Host CPUs | ${{ steps.check.outputs.cpu_count }} |"
+            echo "| Effective CPU Cores | ${{ steps.check.outputs.effective_cpu_cores }} |"
+            echo "| Available RAM (GB) | ${{ steps.check.outputs.ram_available_gb }} |"
+            echo "| Effective RAM (GB) | ${{ steps.check.outputs.effective_ram_gb }} |"
+            echo "| Free Disk (GB) | ${{ steps.check.outputs.disk_free_gb }} |"
+            echo "| cgroup v2 Detected | ${{ steps.check.outputs.cgroup_v2_detected }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Standalone smoke job only when triggered directly in this repo
+  smoke-summary:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     needs: preflight
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runner_os }}
     steps:
       - name: Log preflight capacity summary
         run: |
-          echo "Preflight passed: CPU=${{ needs.preflight.outputs.cpu_count }}, RAM=${{ needs.preflight.outputs.ram_available_gb }}GB, Disk=${{ needs.preflight.outputs.disk_free_gb }}GB"
+          echo "Preflight passed: effective_cpu=${{ needs.preflight.outputs.effective_cpu_cores }}, effective_ram=${{ needs.preflight.outputs.effective_ram_gb }}GB, disk_free=${{ needs.preflight.outputs.disk_free_gb }}GB"
