@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+env:
+  NAME_ENG: "ZOHAIB KAHN"
 
 jobs:
   backend-check:
@@ -18,3 +20,9 @@ jobs:
       - name: Display image tag
         run: |
           echo "${{ steps.image.outputs.tag }}"
+
+      - name: Print github SHA
+        run: |
+          echo "${{github.sha}} "
+      - name: Print my name
+        run: ${{env.NAME_ENG}}
