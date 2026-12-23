@@ -1,28 +1,21 @@
-name: Learning - Actions
+name: Hello World Playground
 
+# When should this run?
 on:
   push:
-    branches:
-      - main
-env:
-  NAME_ENG: "ZOHAIB KAHN"
+    branches: [ main ]
+  workflow_dispatch: # Lets you click a "Run workflow" button manually in the Actions tab
 
+# What should it actually do?
 jobs:
-  backend-check:
-    runs-on: ubuntu-latest
-
+  greet:
+    runs-on: ubuntu-latest # The virtual machine it runs on
     steps:
-      - name: Generate image tag
-        id: image
-        run: |
-          echo "tag=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+      - name: Say hello
+        run: echo "Hello! Today is $(date)"
 
-      - name: Display image tag
-        run: |
-          echo "${{ steps.image.outputs.tag }}"
+      - name: Check out the repo files
+        uses: actions/checkout@v4
 
-      - name: Print github SHA
-        run: |
-          echo "${{github.sha}} "
-      - name: Print my name
-        run: echo ${{env.NAME_ENG}}
+      - name: List files in the repo
+        run: ls -la
