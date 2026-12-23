@@ -1,0 +1,59 @@
+name: Artifact Upload and Download Demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      retention_days:
+        description: "Days to keep the artifact (1-90)"
+        type: number
+        default: 7
+
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    outputs:
+      artifact-name: ${{ steps.meta.outputs.artifact_name }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate capacity report JSON
+        id: meta
+        run: |
+          mkdir -p artifacts-out
+          ARTIFACT_NAME="capacity-report-${{ github.run_id }}-${{ github.run_attempt }}"
+          echo "artifact_name=${ARTIFACT_NAME}" >> "$GITHUB_OUTPUT"
+
+          if [ -f scripts/capacity_check.py ]; then
+            python scripts/capacity_check.py --min-cpu 1 --json > artifacts-out/capacity-report.json || true
+          else
+            printf '{"run_id":"%s","runner_os":"%s"}\n' "${{ github.run_id }}" "${{ runner.os }}" > artifacts-out/capacity-report.json
+          fi
+
+      - name: Upload capacity report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.meta.outputs.artifact_name }}
+          path: artifacts-out/capacity-report.json
+          retention-days: ${{ inputs.retention_days }}
+          if-no-files-found: error
+
+  consume:
+    needs: produce
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download capacity report artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.produce.outputs.artifact-name }}
+          path: downloaded-report
+
+      - name: Verify downloaded JSON
+        run: |
+          ls -la downloaded-report
+          python -m json.tool downloaded-report/capacity-report.json
