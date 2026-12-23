@@ -81,7 +81,7 @@ jobs:
       - name: Checkout gate repository
         uses: actions/checkout@v4
         with:
-          repository: ${{ github.workflow_ref && format('{0}/{1}', github.repository_owner, 'gha-runner-capacity-gate') || github.repository }}
+          repository: ${{ github.workflow_ref && format('{0}/{1}', github.repository_owner, 'github-actions-playground') || github.repository }}
           ref: main
 
       - name: Set up Python
