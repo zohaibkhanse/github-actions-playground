@@ -1,0 +1,26 @@
+name: Capacity Gate Before Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    outputs:
+      cpu_count: ${{ steps.check.outputs.cpu_count }}
+      ram_available_gb: ${{ steps.check.outputs.ram_available_gb }}
+      disk_free_gb: ${{ steps.check.outputs.disk_free_gb }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - id: check
+        run: python scripts/capacity_check.py --min-cpu 2 --min-ram-gb 4 --min-disk-gb 20 --json
+
+  build:
+    needs: preflight
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "Preflight passed: CPU=${{ needs.preflight.outputs.cpu_count }}, RAM=${{ needs.preflight.outputs.ram_available_gb }}GB, Disk=${{ needs.preflight.outputs.disk_free_gb }}GB"
