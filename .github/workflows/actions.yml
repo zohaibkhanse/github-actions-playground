@@ -4,6 +4,8 @@ name: Hello World Playground
 on:
   push:
     branches: [ main ]
+    paths:
+      - ".github/workflows/actions.yml"
   workflow_dispatch: # Lets you click a "Run workflow" button manually in the Actions tab
 
 # What should it actually do?
@@ -19,3 +21,5 @@ jobs:
 
       - name: List files in the repo
         run: ls -la
+      - name: Check Docker Version
+        run: docker --version
