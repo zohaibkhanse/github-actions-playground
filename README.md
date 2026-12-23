@@ -1,4 +1,4 @@
-# gha-runner-capacity-gate
+# GitHub-runner-capacity-gate
 
 Preflight capacity checks for GitHub Actions runners using Python. Validates host CPU, RAM, and disk space alongside Linux cgroup v2 `memory.max` and `cpu.max` quotas before running heavy Docker builds, test suites, or ML workloads.
 
