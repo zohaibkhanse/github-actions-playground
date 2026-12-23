@@ -28,3 +28,7 @@ jobs:
 
       - name: Run OS details script
         run: python scripts/runner_info.py
+    
+      - name: Check Docker Version
+        run: |
+          echo docker --version
